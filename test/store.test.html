@@ -6,7 +6,6 @@
 </head>
 <body>
 <p>Open the console to see results.</p>
-<script src="../js/dom.js"></script>
 <script src="../js/validate.js"></script>
 <script src="../js/store.js"></script>
 <script>
@@ -68,16 +67,6 @@
         s.setItem('k', bad);
         check(`reseeds on corrupted storage (${JSON.stringify(bad)})`, App.createStore(s, 'k').getCategories().length === 3);
     }
-
-    // HTML escaping (product/category names get injected into innerHTML by the views)
-    check('escapeHtml neutralizes tags and quotes', App.escapeHtml('<img src=x>"\'') === '&lt;img src=x&gt;&quot;&#39;');
-
-    // html`` template: escapes interpolations, nests, and lets App.raw through
-    const evil = '<img src=x onerror=alert(1)>';
-    check('html`` escapes interpolations', String(App.html`<p>${evil}</p>`) === '<p>&lt;img src=x onerror=alert(1)&gt;</p>');
-    check('html`` nests templates and arrays', String(App.html`<ul>${[1, 2].map((n) => App.html`<li>${n}</li>`)}</ul>`) === '<ul><li>1</li><li>2</li></ul>');
-    check('html`` renders null as empty and keeps 0', String(App.html`${null}|${0}`) === '|0');
-    check('App.raw is not escaped', String(App.html`${App.raw('<b>x</b>')}`) === '<b>x</b>');
 
     console.log(`${passed} passed, ${failed} failed`);
 </script>

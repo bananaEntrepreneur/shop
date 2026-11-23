@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import { filterProducts, type Category, type Product } from '../lib/catalog';
-import { store, navigate } from '../js/main';
+import { store } from '../js/main';
 
 function applyFilters(form: HTMLFormElement | null) {
     if (!form) return;
@@ -8,7 +8,8 @@ function applyFilters(form: HTMLFormElement | null) {
     for (const [name, value] of new FormData(form)) {
         if (typeof value === 'string' && value !== '') query.append(name, value);
     }
-    navigate('/catalog', query);
+    const search = query.toString();
+    location.hash = search ? '/catalog?' + search : '/catalog';
 }
 
 function PriceBound({ name, value }: { name: 'minPrice' | 'maxPrice'; value: number | null }) {
