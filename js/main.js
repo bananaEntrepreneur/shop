@@ -1,14 +1,16 @@
-const { Router, Views } = App;
+import './dom';
+import './validate';
+import './store';
+import './router';
+import './form';
+import './views/catalog';
+import './views/categories';
+import './views/detail';
+import './views/productForm';
+import './views/notFound';
 
-const outlet = App.Layout.mount(document.getElementById('app'));
+const { Router, Views } = window.App;
 
-function landing(sectionId, title) {
-    return () => Views.landing(sectionId, title);
-}
-
-Router.register('/', landing('top', ''));
-Router.register('/faq', landing('faq', 'FAQ'));
-Router.register('/about', landing('about', 'About'));
 Router.register('/catalog', Views.catalog);
 Router.register('/categories', Views.categories);
 Router.register('/product/new', Views.productForm);
@@ -16,4 +18,5 @@ Router.register('/product/:id/edit', Views.productForm);
 Router.register('/product/:id', Views.detail);
 Router.register('*', Views.notFound);
 
-Router.start(outlet);
+export const renderCatalog = Router.start;
+export const unmountCatalog = Router.stop;

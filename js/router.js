@@ -68,9 +68,13 @@ App.Router = (() => {
 
     function start(element) {
         outlet = element;
-        window.addEventListener('hashchange', render);
         render();
     }
 
-    return { register, navigate, refresh: render, start };
+    function stop() {
+        outlet = null;
+        currentPath = null;
+    }
+
+    return { register, navigate, refresh: render, start, stop };
 })();
