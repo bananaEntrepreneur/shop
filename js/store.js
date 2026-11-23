@@ -4,34 +4,7 @@ App.createStore = function (storage, key) {
     const { LIMITS, isHttpsUrl } = App.Validate;
     const DEFAULT_IMAGE = 'https://placehold.co/400x400';
 
-    function seedData() {
-        return {
-            categories: [
-                {
-                    id: 'clothing',
-                    name: 'Clothing',
-                    products: [
-                        { id: crypto.randomUUID(), name: 'Old Money Polo', price: 29, image: DEFAULT_IMAGE, description: 'Old Money Polo, M size.' },
-                    ],
-                },
-                {
-                    id: 'home',
-                    name: 'Home',
-                    products: [
-                        { id: crypto.randomUUID(), name: 'Clin Window Cleaner', price: 4, image: DEFAULT_IMAGE, description: 'Clin Window Cleaner.' },
-                        { id: crypto.randomUUID(), name: 'Axel Parrot Statue', price: 12, image: DEFAULT_IMAGE, description: 'Axel Parrot Statue.' },
-                    ],
-                },
-                {
-                    id: 'tech',
-                    name: 'Tech',
-                    products: [
-                        { id: crypto.randomUUID(), name: 'Memento RAM', price: 67, image: DEFAULT_IMAGE, description: 'Memento RAM module.' },
-                    ],
-                },
-            ],
-        };
-    }
+    let pending;
 
     function asObject(value) {
         return value && typeof value === 'object' ? value : {};
@@ -81,7 +54,7 @@ App.createStore = function (storage, key) {
     function readSaved() {
         try {
             const parsed = JSON.parse(storage.getItem(key));
-            return parsed && typeof parsed === 'object' ? normalizeData(parsed) : null;
+            return Array.isArray(parsed?.categories) ? normalizeData(parsed) : null;
         } catch {
             return null;
         }
@@ -91,13 +64,18 @@ App.createStore = function (storage, key) {
         storage.setItem(key, JSON.stringify(data));
     }
 
-    function load() {
-        const saved = readSaved();
-        if (saved) return saved;
+    async function initialize(fetchCategories) {
+        if (readSaved()) return;
+        if (!pending) {
+            pending = fetchCategories().then(categories => {
+                if (!readSaved()) save(normalizeData({ categories }));
+            }).finally(() => { pending = undefined; });
+        }
+        return pending;
+    }
 
-        const seed = seedData();
-        save(seed);
-        return seed;
+    function load() {
+        return readSaved() ?? { categories: [] };
     }
 
     function getCategories() {
@@ -181,6 +159,7 @@ App.createStore = function (storage, key) {
 
     return {
         DEFAULT_IMAGE,
+        initialize,
         getCategories,
         getCategory,
         addCategory,

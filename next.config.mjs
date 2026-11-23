@@ -1,4 +1,4 @@
-const policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; base-uri 'none'; object-src 'none'; form-action 'self'";
+const policy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://dummyjson.com; img-src 'self' data: https:; base-uri 'none'; object-src 'none'; form-action 'self'";
 
 export default {
     async rewrites() {

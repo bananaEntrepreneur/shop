@@ -8,7 +8,7 @@
 <p>Open the console to see results.</p>
 <script src="../js/validate.js"></script>
 <script src="../js/store.js"></script>
-<script>
+<script type="module">
     const memory = () => {
         const m = new Map();
         return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) };
@@ -22,10 +22,14 @@
         condition ? passed++ : failed++;
     }
 
-    // seeding
-    const categories = store.getCategories();
-    check('seeds 3 categories', categories.length === 3);
-    check('seeds 4 products total', categories.reduce((n, c) => n + c.products.length, 0) === 4);
+    let requests = 0;
+    const fetchCategories = async () => {
+        requests++;
+        return [{ id: 'a', name: 'A', products: [] }, { id: 'b', name: 'B', products: [] }];
+    };
+    await Promise.all([store.initialize(fetchCategories), store.initialize(fetchCategories)]);
+    check('concurrent initialization shares one request', requests === 1);
+    check('fetched categories persist', store.getCategories().length === 2);
 
     // category CRUD
     const cat = store.addCategory('Books');
@@ -61,12 +65,34 @@
     store.deleteCategory(cat2.id);
     check('deleteCategory cascades to its products', store.getProduct(product2.id) === null);
 
-    // corrupted storage reseeds instead of crashing
-    for (const bad of ['{oops', 'null', '']) {
-        const s = memory();
-        s.setItem('k', bad);
-        check(`reseeds on corrupted storage (${JSON.stringify(bad)})`, App.createStore(s, 'k').getCategories().length === 3);
+    for (const bad of ['{oops', 'null', '{}', '']) {
+        const storage = memory();
+        storage.setItem('k', bad);
+        const recovering = App.createStore(storage, 'k');
+        await recovering.initialize(fetchCategories);
+        check('invalid saved data is replaced', recovering.getCategories().length === 2);
     }
+
+    const empty = memory();
+    empty.setItem('k', JSON.stringify({ categories: [] }));
+    const local = App.createStore(empty, 'k');
+    await local.initialize(() => { throw new Error('Unexpected request'); });
+    check('saved empty catalog is preserved', local.getCategories().length === 0);
+
+    const retryStorage = memory();
+    const retry = App.createStore(retryStorage, 'k');
+    await retry.initialize(async () => { throw new Error('offline'); }).catch(() => {});
+    check('failure leaves storage untouched', retryStorage.getItem('k') === null);
+    await retry.initialize(fetchCategories);
+    check('failed initialization can be retried', retry.getCategories().length === 2);
+
+    const concurrent = memory();
+    const shared = App.createStore(concurrent, 'k');
+    await shared.initialize(async () => {
+        concurrent.setItem('k', JSON.stringify({ categories: [] }));
+        return fetchCategories();
+    });
+    check('late response preserves newer local data', shared.getCategories().length === 0);
 
     console.log(`${passed} passed, ${failed} failed`);
 </script>

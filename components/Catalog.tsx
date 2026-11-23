@@ -67,7 +67,7 @@ function CatalogFilters({ categories, selected, min, max }: Filters & { categori
 function ProductCard({ product }: { product: Product }) {
     return (
         <a className="product-card" href={'#/product/' + encodeURIComponent(product.id)}>
-            <img src={product.image || store.DEFAULT_IMAGE} alt={product.name} />
+            <img loading="lazy" src={product.image || store.DEFAULT_IMAGE} alt={product.name} />
             <div className="product-info">
                 <h3>{product.name}</h3>
                 <p className="product-price">{product.price} $</p>

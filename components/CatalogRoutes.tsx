@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import { useEffect } from 'react';
+import { CatalogData } from './CatalogData';
 import { Catalog } from './Catalog';
 import { Categories } from './Categories';
 import { ProductDetail } from './ProductDetail';
@@ -13,13 +14,16 @@ export default function CatalogRoutes({ hash }: { hash: string }) {
         window.scrollTo(0, 0);
     }, [path]);
 
-    if (path === '/catalog') return <Catalog search={search} />;
-    if (path === '/categories') return <Categories />;
-    if (path === '/product/new') return <ProductForm key={path} />;
     const edit = matchPath('/product/:id/edit', path);
-    if (edit) return <ProductForm key={path} id={edit.id} />;
     const product = matchPath('/product/:id', path);
-    if (product) return <ProductDetail id={product.id} />;
+    let page;
+    if (path === '/catalog') page = <Catalog search={search} />;
+    else if (path === '/categories') page = <Categories />;
+    else if (path === '/product/new') page = <ProductForm key={path} />;
+    else if (edit) page = <ProductForm key={path} id={edit.id} />;
+    else if (product) page = <ProductDetail id={product.id} />;
+
+    if (page) return <CatalogData>{page}</CatalogData>;
 
     return (
         <div className="app-page-inner narrow-page">
