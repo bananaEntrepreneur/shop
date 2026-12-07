@@ -13,7 +13,6 @@ test('registration, owner-scoped CRUD, administrator access and revocable login 
     url.searchParams.set('schema', schema);
     const datasourceUrl = url.toString();
     const db = new PrismaClient({ datasourceUrl });
-    // This schema belongs only to this test run, including its migration history.
     await db.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);
     t.after(async () => {
         try { await db.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`); }

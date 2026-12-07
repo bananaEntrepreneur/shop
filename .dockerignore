@@ -1,0 +1,13 @@
+.git
+.idea
+.vscode
+.DS_Store
+node_modules
+.next
+dist
+build
+.env*
+*.log
+*.tsbuildinfo
+prisma/*.db*
+report
