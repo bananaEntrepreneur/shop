@@ -1,3 +1,5 @@
+import { useAuth } from './Auth';
+import { errorMessage } from '../lib/api';
 import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
 
@@ -12,6 +14,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function Header() {
+    const { user, logout, loading } = useAuth();
+    const [error, setError] = useState('');
     const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -33,6 +37,10 @@ export function Header() {
             </nav>
             <a href="#/" className="logo" onClick={() => setMenuOpen(false)}>Shop</a>
             <div className="header-actions">
+                {user ? <button className="account-link" title={user.email + ' · ' + user.role}
+                    onClick={() => { setError(''); logout().catch(err => setError(errorMessage(err))); }}>Sign out</button>
+                    : !loading && <a className="account-link" href="#/login">Sign in</a>}
+                {error && <span role="alert">{error}</span>}
                 <button id="theme-toggle" className="icon-btn" aria-label="Toggle dark theme" onClick={toggleTheme}>
                     <Icon name="sun" /><Icon name="moon" />
                 </button>

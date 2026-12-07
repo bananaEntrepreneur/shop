@@ -18,3 +18,5 @@ build/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+prisma/*.db
+prisma/*.db-*

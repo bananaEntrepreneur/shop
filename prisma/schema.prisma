@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id              String     @id @default(uuid())
+  email           String     @unique
+  catalogImported Boolean    @default(false)
+  passwordHash    String
+  role            Role       @default(USER)
+  products        Product[]
+  categories      Category[]
+  sessions        Session[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Category {
+  id       String    @id @default(uuid())
+  name     String
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([id, userId])
+  @@index([userId])
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  dummyJsonId Int?
+  price       Float
+  description String
+  image       String
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId  String
+  category    Category @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([userId, dummyJsonId])
+  @@index([userId])
+  @@index([categoryId])
+}

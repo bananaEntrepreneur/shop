@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import { useEffect } from 'react';
+import { useAuth, AuthForm } from './Auth';
 import { CatalogData } from './CatalogData';
 import { Catalog } from './Catalog';
 import { Categories } from './Categories';
@@ -14,16 +15,21 @@ export default function CatalogRoutes({ hash }: { hash: string }) {
         window.scrollTo(0, 0);
     }, [path]);
 
+    const auth = useAuth();
+    if (auth.loading) return <p className="app-page-inner" role="status">Checking your session…</p>;
+    if (auth.error) return <div className="app-page-inner"><p role="alert">{auth.error}</p>
+        <button className="btn" onClick={auth.retry}>Try again</button></div>;
+    if (!auth.user) return <AuthForm />;
     const edit = matchPath('/product/:id/edit', path);
     const product = matchPath('/product/:id', path);
     let page;
-    if (path === '/catalog') page = <Catalog search={search} />;
+    if (path === '/catalog' || path === '/login') page = <Catalog search={search} />;
     else if (path === '/categories') page = <Categories />;
     else if (path === '/product/new') page = <ProductForm key={path} />;
     else if (edit) page = <ProductForm key={path} id={edit.id} />;
     else if (product) page = <ProductDetail id={product.id} />;
 
-    if (page) return <CatalogData>{page}</CatalogData>;
+    if (page) return <CatalogData key={auth.user.id}>{page}</CatalogData>;
 
     return (
         <div className="app-page-inner narrow-page">

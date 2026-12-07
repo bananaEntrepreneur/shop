@@ -18,3 +18,15 @@ test('catalog filters from the URL', () => {
     assert.equal(filterProducts(categories, new URLSearchParams('minPrice=0')).min, 0);
     assert.deepEqual(prices('category=home&maxPrice=0'), [0]);
 });
+
+test('search matches name and description in Cyrillic and sorts the filtered prices', () => {
+    const categories = [{ id: 'a', products: [
+        { name: 'Чайник', description: 'Сталь', price: 30 },
+        { name: 'Чашка', description: 'Для чая', price: 10 },
+        { name: 'Кофейник', description: 'Стекло', price: 20 },
+    ] }];
+    const query = new URLSearchParams({ q: '  ЧА  ', sort: 'price-asc' });
+    assert.deepEqual(filterProducts(categories, query).products.map(p => p.price), [10, 30]);
+    query.set('q', 'СТАЛЬ');
+    assert.deepEqual(filterProducts(categories, query).products.map(p => p.price), [30]);
+});

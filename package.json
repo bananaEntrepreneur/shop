@@ -3,19 +3,34 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node --env-file-if-exists=.env server/index.mjs --dev",
     "build": "next build --webpack",
-    "start": "next start"
+    "start": "node --env-file-if-exists=.env server/index.mjs",
+    "test": "node --env-file-if-exists=.env --test test/*.test.mjs",
+    "db:setup": "prisma generate && npm run db:migrate",
+    "admin": "node --env-file-if-exists=.env server/admin.mjs",
+    "db:migrate": "prisma migrate deploy",
+    "db:import:sqlite": "node --env-file-if-exists=.env server/import-sqlite.mjs"
   },
   "dependencies": {
     "next": "^16.4.6",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "express": "5.3.0",
+    "cookie-parser": "1.4.7",
+    "@radix-ui/react-alert-dialog": "1.2.3",
+    "@prisma/client": "6.19.3",
+    "jsonwebtoken": "9.0.3"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5.9.3"
-  }
+    "typescript": "^5.9.3",
+    "prisma": "6.19.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "type": "module"
 }

@@ -1,10 +1,12 @@
 import Head from 'next/head';
 import { useEffect } from 'react';
-import type { Product } from '../lib/catalog';
-import { store } from '../js/main';
+import { findProduct } from '../lib/catalog';
+import { useCatalog } from './CatalogData';
+import { DeleteButton } from './DeleteButton';
 
 export function ProductDetail({ id }: { id: string }) {
-    const product: (Product & { categoryName: string }) | null = store.getProduct(id);
+    const { categories, removeProduct } = useCatalog();
+    const product = findProduct(categories, id);
     const missing = product === null;
 
     useEffect(() => {
@@ -13,19 +15,12 @@ export function ProductDetail({ id }: { id: string }) {
 
     if (!product) return null;
 
-    const deleteProduct = () => {
-        if (confirm(`Delete "${product.name}"?`)) {
-            store.deleteProduct(id);
-            location.hash = '/catalog';
-        }
-    };
-
     return (
         <div className="app-page-inner">
             <Head><title>{product.name + ' · Shop'}</title></Head>
             <a href="#/catalog" className="back-link">&larr; Back to catalog</a>
             <article className="product-detail">
-                <img src={product.image || store.DEFAULT_IMAGE} alt={product.name} />
+                {product.image && <img src={product.image} alt={product.name} />}
                 <div className="product-detail-info">
                     <p className="product-detail-category">{product.categoryName}</p>
                     <h2>{product.name}</h2>
@@ -33,7 +28,10 @@ export function ProductDetail({ id }: { id: string }) {
                     <p className="product-detail-description">{product.description}</p>
                     <div className="product-detail-actions">
                         <a className="btn" href={'#/product/' + encodeURIComponent(id) + '/edit'}>Edit</a>
-                        <button type="button" className="btn btn--danger" id="delete-product" onClick={deleteProduct}>Delete</button>
+                        <DeleteButton title={product.name} message="This product will be removed from the catalog." remove={async () => {
+                            await removeProduct(id);
+                            location.hash = '/catalog';
+                        }} />
                     </div>
                 </div>
             </article>

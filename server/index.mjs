@@ -1,0 +1,22 @@
+import { randomBytes } from 'node:crypto';
+import express from 'express';
+import next from 'next';
+import { PrismaClient } from '@prisma/client';
+import { createApi } from './api.mjs';
+
+const dev = process.argv.includes('--dev');
+process.env.NODE_ENV ??= dev ? 'development' : 'production';
+const secret = process.env.JWT_SECRET || (dev && randomBytes(32).toString('hex'));
+if (!secret || Buffer.byteLength(secret) < 32) throw new Error('Set JWT_SECRET to at least 32 bytes.');
+const port = Number(process.env.PORT || 3000);
+const hostname = process.env.HOST || 'localhost';
+const ui = next({ dev, hostname, port, webpack: true });
+const db = new PrismaClient();
+await db.$connect();
+await ui.prepare();
+const app = express();
+app.disable('x-powered-by');
+app.use('/api', createApi(db, secret, !dev));
+const handlePage = ui.getRequestHandler();
+app.use((req, res) => handlePage(req, res));
+app.listen(port, hostname, () => console.log('Shop listening on http://' + hostname + ':' + port));
