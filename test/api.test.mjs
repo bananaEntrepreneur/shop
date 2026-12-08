@@ -1,26 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { testDatabase } from './support/database.mjs';
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
 import { createApi } from '../server/api.mjs';
 
 test('registration, owner-scoped CRUD, administrator access and revocable login sessions', async t => {
-    const url = new URL(process.env.TEST_DATABASE_URL || process.env.DATABASE_URL);
-    const schema = 'shop_test_' + randomUUID().replaceAll('-', '');
-    url.searchParams.set('schema', schema);
-    const datasourceUrl = url.toString();
-    const db = new PrismaClient({ datasourceUrl });
-    await db.$executeRawUnsafe(`CREATE SCHEMA "${schema}"`);
-    t.after(async () => {
-        try { await db.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`); }
-        finally { await db.$disconnect(); }
-    });
-    execFileSync('npm', ['run', 'db:migrate'], {
-        env: { ...process.env, DATABASE_URL: datasourceUrl },
-    });
+    const { db } = await testDatabase(t);
     const server = express().use('/api', createApi(db, 'test-signing-key')).listen(0, '127.0.0.1');
     await once(server, 'listening');
     t.after(() => new Promise(resolve => server.close(resolve)));
@@ -62,6 +48,19 @@ test('registration, owner-scoped CRUD, administrator access and revocable login 
     assert.equal(category.status, 201);
     assert.equal((await as(alice, '/categories/' + category.data.id, 'PUT', { name: 'Кухня' })).data.name, 'Кухня');
     assert.equal((await as(alice, path, 'PUT', { ...product, categoryId: category.data.id })).data.categoryId, category.data.id);
+    await t.test('rejected edits preserve the stored product, including its category and owner', async () => {
+        const before = (await as(alice, path)).data;
+        const foreignCategory = (await as(bob, '/categories')).data[0];
+        for (const [changes, status] of [
+            [{ price: '9' }, 400],
+            [{ name: '   ' }, 400],
+            [{ image: 'http://example.test/image.png' }, 400],
+            [{ categoryId: foreignCategory.id }, 404],
+        ]) {
+            assert.equal((await as(alice, path, 'PUT', { ...before, ...changes })).status, status);
+            assert.deepEqual((await as(alice, path)).data, before);
+        }
+    });
     await db.$disconnect();
     assert.equal((await as(alice, path)).data.price, 25.5);
     await db.user.update({ where: { id: bob.data.id }, data: { role: 'ADMIN' } });

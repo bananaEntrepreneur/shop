@@ -19,4 +19,4 @@ app.disable('x-powered-by');
 app.use('/api', createApi(db, secret, !dev));
 const handlePage = ui.getRequestHandler();
 app.use((req, res) => handlePage(req, res));
-app.listen(port, hostname, () => console.log('Shop listening on http://' + hostname + ':' + port));
+const server = app.listen(port, hostname, () => console.log('Shop listening on http://' + hostname + ':' + server.address().port));
